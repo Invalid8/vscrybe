@@ -258,6 +258,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 }
 
 @media (max-width: 1100px) {
+  .nav { grid-template-columns: 1fr auto; }
+  .nav-links { display: none; }
+  .nav-links.open { display: grid; grid-row: 2; grid-column: 1 / -1; gap: 18px; margin-top: 12px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 24px; background: var(--glass); backdrop-filter: blur(16px); font-size: 18px; color: var(--ink); }
+  .menu { display: inline-flex; }
   .steps { grid-template-columns: 1fr; }
   .feature, .feature:nth-of-type(even), .faq, .release { grid-template-columns: 1fr; gap: 32px; }
   .feature:nth-of-type(even) .copy { order: 0; }
@@ -269,13 +273,11 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 
 @media (max-width: 760px) {
   body { font-size: 16px; }
-  .nav { grid-template-columns: 1fr auto; padding: 14px 20px; }
+  .nav { padding: 14px 20px; }
   .brand { font-size: 20px; }
   .brand img { width: 30px; height: 30px; }
-  .nav-links, .nav-actions .stars, .nav-actions .btn-primary { display: none; }
-  .nav-links.open { display: grid; grid-row: 2; grid-column: 1 / -1; gap: 18px; margin-top: 12px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 24px; background: var(--glass); backdrop-filter: blur(16px); font-size: 18px; color: var(--ink); }
+  .nav-actions .stars, .nav-actions .btn-primary { display: none; }
   .nav.stuck { padding-inline: 12px; }
-  .menu { display: inline-flex; }
   .hero { gap: 18px; padding: 36px 20px 0; }
   .hero > p { font-size: 17px; }
   .hero h1 br { display: none; }
