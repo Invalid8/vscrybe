@@ -66,7 +66,7 @@ struct Attempt {
     pieces: Vec<Piece>,
     avg_log_prob: f32,
     no_speech_prob: f32,
-    compression: f64,
+    loops: bool,
 }
 
 impl Attempt {
@@ -75,11 +75,11 @@ impl Attempt {
     }
 
     fn is_good(&self) -> bool {
-        !self.repeats() && self.avg_log_prob >= LOG_PROB_LIMIT
+        self.is_plausible() && self.avg_log_prob >= LOG_PROB_LIMIT
     }
 
-    fn repeats(&self) -> bool {
-        self.compression > COMPRESSION_LIMIT
+    fn is_plausible(&self) -> bool {
+        !self.loops
     }
 
     fn is_confident_speech(&self) -> bool {
@@ -185,7 +185,7 @@ impl Engine {
         let mut features = self.log_mel.compute(audio);
         let view = StorageView::new(&[1, self.log_mel.n_mels, FRAMES], &mut features, Device::CPU).map_err(|e| e.to_string())?;
         let prompt = vec![vec!["<|startoftranscript|>".to_string(), format!("<|{language}|>"), "<|transcribe|>".into()]];
-        let mut best: Option<Attempt> = None;
+        let mut failed = Vec::new();
         for temperature in TEMPERATURES {
             if temperature > 0.0 && keep_going().is_break() {
                 return Ok(ControlFlow::Break(()));
@@ -199,7 +199,7 @@ impl Engine {
                 ..Default::default()
             };
             let result = self.whisper.generate(&view, &prompt, &options).map_err(|e| e.to_string())?;
-            let Some(result) = result.into_iter().next() else { break };
+            let result = result.into_iter().next().ok_or("Whisper returned no result")?;
             let ids = result.sequences_ids.into_iter().next().unwrap_or_default();
             let length = ids.len() as f32;
             let score = result.scores.first().copied().unwrap_or(f32::NEG_INFINITY);
@@ -207,22 +207,16 @@ impl Engine {
             let attempt = Attempt {
                 avg_log_prob: score * length / (length + 1.0),
                 no_speech_prob: result.no_speech_prob,
-                compression: compression_ratio(&text_of(&pieces)),
+                loops: loops(&pieces),
                 pieces,
             };
             if attempt.is_silence() || attempt.is_good() {
                 return Ok(ControlFlow::Continue(attempt));
             }
-            if !attempt.repeats() && best.as_ref().is_none_or(|b| attempt.avg_log_prob > b.avg_log_prob) {
-                best = Some(attempt);
-            }
+            failed.push(attempt);
         }
-        Ok(ControlFlow::Continue(best.unwrap_or(Attempt {
-            pieces: Vec::new(),
-            avg_log_prob: f32::NEG_INFINITY,
-            no_speech_prob: 1.0,
-            compression: 0.0,
-        })))
+        let best = failed.into_iter().max_by(|a, b| a.is_plausible().cmp(&b.is_plausible()).then(a.avg_log_prob.total_cmp(&b.avg_log_prob)));
+        Ok(ControlFlow::Continue(best.expect("every window is decoded at least once")))
     }
 
     fn pieces(&self, ids: Vec<usize>) -> Result<Vec<Piece>, String> {
@@ -305,6 +299,12 @@ pub fn speech_chunks(samples: &[f32]) -> Vec<Range<usize>> {
 
 fn text_of(pieces: &[Piece]) -> String {
     pieces.iter().filter_map(|p| if let Piece::Text(t) = p { Some(t.as_str()) } else { None }).collect()
+}
+
+fn loops(pieces: &[Piece]) -> bool {
+    let runaway_line = segments_from(pieces, f64::INFINITY).iter().any(|s| compression_ratio(&s.text) > COMPRESSION_LIMIT);
+    let cut_off = matches!(pieces.last(), Some(Piece::Text(t)) if !t.trim().is_empty());
+    runaway_line || (cut_off && compression_ratio(&text_of(pieces)) > COMPRESSION_LIMIT)
 }
 
 fn compression_ratio(text: &str) -> f64 {
@@ -462,6 +462,15 @@ mod tests {
         let (segments, consumed) = advance(&[t(0.0), w(" Done."), t(3.0), t(3.0), w(" Cut off")], &window, 0.01);
         assert_eq!(segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>(), ["Done."]);
         assert_eq!(consumed, 3 * RATE);
+    }
+
+    #[test]
+    fn a_line_that_repeats_itself_is_a_loop() {
+        let take = " And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
+        assert!(!loops(&[t(0.0), w(take), t(11.0), t(12.0), w(take), t(22.9)]), "two takes of the same sentence are speech");
+        assert!(loops(&[t(0.0), w(&" Undesign it,".repeat(40))]));
+        assert!(loops(&[t(0.0), w(&" Undesign it,".repeat(40)), t(5.9)]));
+        assert!(loops(&[t(0.0), w(take), t(11.0), t(11.0), w(take), t(18.0), t(18.0), w(take)]), "cut off while repeating");
     }
 
     #[test]

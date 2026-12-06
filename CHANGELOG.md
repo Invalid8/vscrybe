@@ -10,6 +10,11 @@ and the project uses [Semantic Versioning](https://semver.org).
   instead of plain text, and `--out-dir <folder>` writes the transcripts into another folder, keeping the layout of
   the folders you gave it.
 
+### Fixed
+- A note that says the same thing twice could lose its first 20 seconds, or come out garbled, because the repetition
+  was mistaken for Whisper looping. Repeated speech is now kept, and a stretch is never dropped just because every
+  retry looked doubtful.
+
 ## [0.3.1] - 2026-11-07
 
 ### Added

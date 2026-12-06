@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -5,10 +6,23 @@ from pathlib import Path
 
 from .conftest import FIXTURES, VN
 
+JFK = "and so my fellow americans ask not what your country can do for you ask what you can do for your country"
+
+
+def words(text: str) -> str:
+    return " ".join(re.findall(r"[a-z']+", text.lower()))
+
 
 def transcribe(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "XDG_DATA_HOME": str(tmp_path / "data"), "XDG_STATE_HOME": str(tmp_path / "state")}
     return subprocess.run([VN, "transcribe", *args], env=env, capture_output=True, text=True, timeout=600, check=True)
+
+
+def test_every_take_of_a_repeated_note_is_kept(tmp_path: Path):
+    result = transcribe(tmp_path, str(FIXTURES / "jfk-three-takes.opus"), "--format", "json", "--stdout")
+    transcript = json.loads(result.stdout)
+    assert words(" ".join(s["text"] for s in transcript["segments"])) == " ".join([JFK] * 3)
+    assert transcript["segments"][0]["start"] < 1
 
 
 def test_formats_and_out_dir(tmp_path: Path):

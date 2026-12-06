@@ -13,7 +13,7 @@ license; the full texts ship inside the respective packages and are linked here.
 | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | — | [SIL OFL 1.1](https://openfontlicense.org) | `src/static/fonts/` |
 | [Onest](https://github.com/simpals/onest) | — | [SIL OFL 1.1](https://openfontlicense.org) | `src/static/fonts/` |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | — | [SIL OFL 1.1](https://openfontlicense.org) | `src/static/fonts/` |
-| JFK inaugural address sample | — | Public domain (US government work) | `tests/fixtures/jfk.opus`, re-encoded from [whisper.cpp's sample](https://github.com/ggerganov/whisper.cpp/blob/master/samples/jfk.wav) |
+| JFK inaugural address sample | — | Public domain (US government work) | `tests/fixtures/jfk.opus` and `jfk-three-takes.opus` (the clip three times), re-encoded from [whisper.cpp's sample](https://github.com/ggerganov/whisper.cpp/blob/master/samples/jfk.wav) |
 
 ## Downloaded at first run
 
