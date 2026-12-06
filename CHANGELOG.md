@@ -13,6 +13,8 @@ and the project uses [Semantic Versioning](https://semver.org).
   the folders you gave it.
 
 ### Changed
+- Speech is found with the Silero voice activity model instead of a loudness threshold, so room noise and music
+  between sentences are skipped instead of being sent to Whisper.
 - A stretch that Whisper has to retry is no longer encoded again for every retry, so difficult audio finishes sooner.
 
 ### Fixed

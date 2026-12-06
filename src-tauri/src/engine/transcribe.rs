@@ -7,7 +7,7 @@ use tokenizers::Tokenizer;
 
 use super::features::{FRAMES, LogMel};
 use super::transcript::{Segment, Transcript, round2};
-use super::{Error, SAMPLE_RATE, decode, models};
+use super::{Error, SAMPLE_RATE, decode, models, vad};
 
 pub const DEFAULT_LANGUAGE: &str = "en";
 pub const AUTO: &str = "auto";
@@ -66,7 +66,9 @@ fn fits_script(text: &str, language: &str) -> bool {
 }
 
 const RATE: usize = SAMPLE_RATE as usize;
-const FRAME: usize = RATE * 30 / 1000;
+const FRAME: usize = vad::CHUNK;
+const SPEECH_ON: f32 = 0.5;
+const SPEECH_OFF: f32 = 0.35;
 const MAX_CHUNK: usize = 30 * RATE;
 const MIN_CUT: usize = 20 * RATE;
 const BRIDGE: usize = 2 * RATE;
@@ -160,14 +162,15 @@ impl Engine {
     ) -> Result<Transcript, Error> {
         let samples = decode(path)?;
         let duration = samples.len() as f64 / RATE as f64;
-        let chunks = speech_chunks(&samples);
+        let probabilities = vad::speech_probabilities(&samples);
+        let speech = speech_frames(&probabilities);
+        let chunks = speech_chunks(&speech, &probabilities, samples.len());
         let language = match (language, chunks.first()) {
             (AUTO, Some(first)) => self.detect(&samples[first.clone()]).map_err(Error::Transcription)?,
             (AUTO, None) => DEFAULT_LANGUAGE.to_string(),
             (code, _) => code.to_string(),
         };
         let prompt = self.prompt(words, &language).map_err(Error::Transcription)?;
-        let threshold = speech_threshold(&frame_levels(&samples));
         let mut segments = Vec::new();
         for chunk in chunks {
             let mut seek = chunk.start;
@@ -182,7 +185,7 @@ impl Engine {
                 let (mut found, consumed) = if attempt.is_silence() || (resumed && !attempt.is_confident_speech()) {
                     (Vec::new(), window.len())
                 } else {
-                    advance(&attempt.pieces, window, threshold)
+                    advance(&attempt.pieces, seek..chunk.end, &speech)
                 };
                 let doubtful = attempt.no_speech_prob > NO_SPEECH_LIMIT || chunk.len() < SHORT_BURST;
                 found.retain(|s| s.text.chars().any(char::is_alphanumeric) && !(doubtful && is_phantom(&s.text, &language)));
@@ -297,28 +300,21 @@ pub enum Piece {
     Text(String),
 }
 
-fn frame_levels(samples: &[f32]) -> Vec<f32> {
-    samples.chunks(FRAME).map(|f| (f.iter().map(|s| s * s).sum::<f32>() / f.len() as f32).sqrt()).collect()
+fn speech_frames(probabilities: &[f32]) -> Vec<bool> {
+    let mut speaking = false;
+    probabilities
+        .iter()
+        .map(|p| {
+            speaking = *p >= if speaking { SPEECH_OFF } else { SPEECH_ON };
+            speaking
+        })
+        .collect()
 }
 
-fn speech_threshold(levels: &[f32]) -> f32 {
-    let mut sorted = levels.to_vec();
-    sorted.sort_by(f32::total_cmp);
-    let at = |q: f32| sorted[((sorted.len() - 1) as f32 * q) as usize];
-    (at(0.1) + (at(0.9) - at(0.1)) * 0.1).max(0.002)
-}
-
-pub fn speech_chunks(samples: &[f32]) -> Vec<Range<usize>> {
-    if samples.is_empty() {
-        return Vec::new();
-    }
-    let levels = frame_levels(samples);
-    let threshold = speech_threshold(&levels);
-    let loud: Vec<bool> = levels.iter().map(|l| *l >= threshold).collect();
-
+fn speech_chunks(speech: &[bool], probabilities: &[f32], length: usize) -> Vec<Range<usize>> {
     let mut regions: Vec<Range<usize>> = Vec::new();
-    for (i, _) in loud.iter().enumerate().filter(|(_, l)| **l) {
-        let (start, end) = ((i * FRAME).saturating_sub(PAD), ((i + 1) * FRAME + PAD).min(samples.len()));
+    for (i, _) in speech.iter().enumerate().filter(|(_, s)| **s) {
+        let (start, end) = ((i * FRAME).saturating_sub(PAD), ((i + 1) * FRAME + PAD).min(length));
         match regions.last_mut() {
             Some(last) if start <= last.end + BRIDGE => last.end = end,
             _ => regions.push(start..end),
@@ -337,7 +333,7 @@ pub fn speech_chunks(samples: &[f32]) -> Vec<Range<usize>> {
         }
         let mut start = region.start;
         while region.end - start > MAX_CHUNK {
-            let cut = quietest(&levels, start + MIN_CUT, start + MAX_CHUNK);
+            let cut = quietest(probabilities, start + MIN_CUT, start + MAX_CHUNK);
             chunks.push(start..cut);
             start = cut;
         }
@@ -366,7 +362,7 @@ fn compression_ratio(text: &str) -> f64 {
     compressed.map_or(0.0, |c| bytes.len() as f64 / c.len().max(1) as f64)
 }
 
-fn advance(pieces: &[Piece], window: &[f32], threshold: f32) -> (Vec<Segment>, usize) {
+fn advance(pieces: &[Piece], window: Range<usize>, speech: &[bool]) -> (Vec<Segment>, usize) {
     let length = window.len() as f64 / RATE as f64;
     let mut segments = segments_from(pieces, length);
     let closed = pieces.windows(2).rev().find_map(|pair| match pair {
@@ -379,7 +375,8 @@ fn advance(pieces: &[Piece], window: &[f32], threshold: f32) -> (Vec<Segment>, u
     if resume_at < MIN_ADVANCE || window.len() - resume_at < MIN_ADVANCE {
         return (segments, window.len());
     }
-    let unheard = frame_levels(&window[resume_at..]).iter().filter(|l| **l >= threshold).count();
+    let rest = ((window.start + resume_at) / FRAME).min(speech.len())..window.end.div_ceil(FRAME).min(speech.len());
+    let unheard = speech[rest].iter().filter(|s| **s).count();
     if !open && unheard * FRAME < RATE / 2 {
         return (segments, window.len());
     }
@@ -389,9 +386,9 @@ fn advance(pieces: &[Piece], window: &[f32], threshold: f32) -> (Vec<Segment>, u
     (segments, resume_at)
 }
 
-fn quietest(levels: &[f32], from: usize, to: usize) -> usize {
-    let (first, last) = (from / FRAME, (to / FRAME).min(levels.len()));
-    let frame = (first..last).min_by(|a, b| levels[*a].total_cmp(&levels[*b])).unwrap_or(first);
+fn quietest(probabilities: &[f32], from: usize, to: usize) -> usize {
+    let (first, last) = (from / FRAME, (to / FRAME).min(probabilities.len()));
+    let frame = (first..last).min_by(|a, b| probabilities[*a].total_cmp(&probabilities[*b])).unwrap_or(first);
     frame * FRAME
 }
 
@@ -483,17 +480,30 @@ mod tests {
         assert!(segments_from(&[t(0.0), t(1.0)], 1.0).is_empty());
     }
 
-    fn tone(seconds: f64) -> Vec<f32> {
-        (0..(seconds * RATE as f64) as usize).map(|i| (i as f32 * 0.05).sin() * 0.3).collect()
+    fn frames(seconds: f64) -> usize {
+        (seconds * RATE as f64) as usize / FRAME
+    }
+
+    fn talk(pattern: &[(bool, f64)]) -> (Vec<bool>, Vec<f32>) {
+        let speech: Vec<bool> = pattern.iter().flat_map(|(on, seconds)| std::iter::repeat_n(*on, frames(*seconds))).collect();
+        let probabilities = speech.iter().map(|s| if *s { 0.9 } else { 0.05 }).collect();
+        (speech, probabilities)
+    }
+
+    fn chunks_of(pattern: &[(bool, f64)]) -> Vec<Range<usize>> {
+        let (speech, probabilities) = talk(pattern);
+        speech_chunks(&speech, &probabilities, speech.len() * FRAME)
+    }
+
+    #[test]
+    fn speech_starts_above_the_upper_mark_and_holds_until_the_lower_one() {
+        assert_eq!(speech_frames(&[0.4, 0.6, 0.4, 0.36, 0.3, 0.45, 0.5]), [false, true, true, true, false, false, true]);
     }
 
     #[test]
     fn silence_has_no_chunks_and_long_speech_is_split() {
-        assert!(speech_chunks(&vec![0.0; 10 * RATE]).is_empty());
-        let mut audio = vec![0.0; 5 * RATE];
-        audio.extend(tone(70.0));
-        audio.extend(vec![0.0; 5 * RATE]);
-        let chunks = speech_chunks(&audio);
+        assert!(chunks_of(&[(false, 10.0)]).is_empty());
+        let chunks = chunks_of(&[(false, 5.0), (true, 70.0), (false, 5.0)]);
         assert!(chunks.len() >= 3, "{chunks:?}");
         assert!(chunks.iter().all(|c| c.len() <= MAX_CHUNK));
         assert!(chunks[0].start >= 4 * RATE);
@@ -501,25 +511,30 @@ mod tests {
     }
 
     #[test]
+    fn nearby_speech_shares_a_chunk_and_long_gaps_split() {
+        assert_eq!(chunks_of(&[(true, 3.0), (false, 1.0), (true, 3.0), (false, 10.0), (true, 3.0)]).len(), 2);
+    }
+
+    #[test]
     fn decoding_resumes_where_the_model_stopped_while_speech_remains() {
-        let window = tone(20.0);
-        let (segments, consumed) = advance(&[t(0.0), w(" Only the start."), t(2.0)], &window, 0.01);
+        let (speech, _) = talk(&[(true, 20.0)]);
+        let (segments, consumed) = advance(&[t(0.0), w(" Only the start."), t(2.0)], 0..20 * RATE, &speech);
         assert_eq!(segments.len(), 1);
         assert_eq!(consumed, 2 * RATE);
     }
 
     #[test]
     fn a_window_that_ends_in_silence_is_finished() {
-        let mut window = tone(4.0);
-        window.extend(vec![0.0; 16 * RATE]);
-        let (_, consumed) = advance(&[t(0.0), w(" Short."), t(4.0)], &window, 0.01);
+        let (speech, _) = talk(&[(false, 10.0), (true, 4.0), (false, 16.0)]);
+        let window = 10 * RATE..30 * RATE;
+        let (_, consumed) = advance(&[t(0.0), w(" Short."), t(4.0)], window.clone(), &speech);
         assert_eq!(consumed, window.len());
     }
 
     #[test]
     fn an_unfinished_segment_is_dropped_and_decoded_again() {
-        let window = tone(20.0);
-        let (segments, consumed) = advance(&[t(0.0), w(" Done."), t(3.0), t(3.0), w(" Cut off")], &window, 0.01);
+        let (speech, _) = talk(&[(true, 20.0)]);
+        let (segments, consumed) = advance(&[t(0.0), w(" Done."), t(3.0), t(3.0), w(" Cut off")], 0..20 * RATE, &speech);
         assert_eq!(segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>(), ["Done."]);
         assert_eq!(consumed, 3 * RATE);
     }
@@ -537,15 +552,5 @@ mod tests {
     fn repetition_compresses_far_better_than_speech() {
         assert!(compression_ratio(&"undesign it, ".repeat(40)) > COMPRESSION_LIMIT);
         assert!(compression_ratio("So once they say shop online now, you go and link it to the available stores.") < COMPRESSION_LIMIT);
-    }
-
-    #[test]
-    fn nearby_speech_shares_a_chunk_and_long_gaps_split() {
-        let mut audio = tone(3.0);
-        audio.extend(vec![0.0; RATE]);
-        audio.extend(tone(3.0));
-        audio.extend(vec![0.0; 10 * RATE]);
-        audio.extend(tone(3.0));
-        assert_eq!(speech_chunks(&audio).len(), 2);
     }
 }
