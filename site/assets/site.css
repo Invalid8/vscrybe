@@ -200,7 +200,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 .changes-rail { position: sticky; top: 96px; display: grid; gap: 28px; padding-top: 10px; }
 .rail-group { display: grid; gap: 12px; justify-items: start; }
 .rail-title { font-size: 13px; font-weight: 600; color: var(--muted); }
-.rail-link { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent); text-decoration: none; }
+.rail-link { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent); text-decoration: none; white-space: nowrap; }
 .rail-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rail-link .icon { width: 15px; height: 15px; }
 .entry { display: grid; grid-template-columns: 140px minmax(0, 888px); gap: 40px; scroll-margin-top: 96px; }

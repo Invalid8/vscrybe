@@ -184,10 +184,10 @@ def notes(changelog: str, version: str, preview: bool) -> str:
 RAIL = [
     ("Download {latest}", [
         ("windows", "Windows", "/download/?get=windows"),
-        ("apple", "Mac, Apple silicon", "/download/?get=macArm"),
-        ("apple", "Mac, Intel", "/download/?get=macIntel"),
-        ("linux", "Linux, .deb", "/download/?get=deb"),
-        ("linux", "Linux, AppImage", "/download/?get=appimage"),
+        ("apple", "Apple silicon", "/download/?get=macArm"),
+        ("apple", "Intel Mac", "/download/?get=macIntel"),
+        ("linux", "Ubuntu .deb", "/download/?get=deb"),
+        ("linux", "AppImage", "/download/?get=appimage"),
     ]),
     ("Elsewhere", [("github", "GitHub releases", "https://github.com/Invalid8/vscrybe/releases"), ("arrow-right", "Report an issue", "https://github.com/Invalid8/vscrybe/issues")]),
 ]
