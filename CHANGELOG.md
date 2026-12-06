@@ -10,6 +10,9 @@ and the project uses [Semantic Versioning](https://semver.org).
   instead of plain text, and `--out-dir <folder>` writes the transcripts into another folder, keeping the layout of
   the folders you gave it.
 
+### Changed
+- A stretch that Whisper has to retry is no longer encoded again for every retry, so difficult audio finishes sooner.
+
 ### Fixed
 - A note that says the same thing twice could lose its first 20 seconds, or come out garbled, because the repetition
   was mistaken for Whisper looping. Repeated speech is now kept, and a stretch is never dropped just because every

@@ -214,6 +214,7 @@ impl Engine {
     ) -> Result<ControlFlow<(), Attempt>, String> {
         let mut features = self.log_mel.compute(audio);
         let view = StorageView::new(&[1, self.log_mel.n_mels, FRAMES], &mut features, Device::CPU).map_err(|e| e.to_string())?;
+        let encoded = self.whisper.encode(&view, false).map_err(|e| e.to_string())?;
         let prompt = vec![vec!["<|startoftranscript|>".to_string(), format!("<|{language}|>"), "<|transcribe|>".into()]];
         let mut failed = Vec::new();
         for temperature in TEMPERATURES {
@@ -228,7 +229,7 @@ impl Engine {
                 return_no_speech_prob: true,
                 ..Default::default()
             };
-            let result = self.whisper.generate(&view, &prompt, &options).map_err(|e| e.to_string())?;
+            let result = self.whisper.generate(&encoded, &prompt, &options).map_err(|e| e.to_string())?;
             let result = result.into_iter().next().ok_or("Whisper returned no result")?;
             let ids = result.sequences_ids.into_iter().next().unwrap_or_default();
             let length = ids.len() as f32;
