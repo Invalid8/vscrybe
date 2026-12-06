@@ -36,6 +36,35 @@ pub fn is_language(code: &str) -> bool {
     LANGUAGES.iter().any(|(c, _)| *c == code)
 }
 
+type Letters = &'static [std::ops::RangeInclusive<char>];
+
+const LATIN: Letters = &['A'..='Z', 'a'..='z', '\u{aa}'..='\u{aa}', '\u{ba}'..='\u{ba}', '\u{c0}'..='\u{24f}', '\u{1e00}'..='\u{1eff}'];
+const HAN: std::ops::RangeInclusive<char> = '\u{3400}'..='\u{9fff}';
+
+const SCRIPTS: &[(&str, Letters)] = &[
+    ("en", &[]),
+    ("fr", &[]),
+    ("es", &[]),
+    ("pt", &[]),
+    ("de", &[]),
+    ("it", &[]),
+    ("nl", &[]),
+    ("sw", &[]),
+    ("yo", &[]),
+    ("ha", &[]),
+    ("tr", &[]),
+    ("ar", &['\u{600}'..='\u{6ff}', '\u{750}'..='\u{77f}', '\u{8a0}'..='\u{8ff}', '\u{fb50}'..='\u{fdff}', '\u{fe70}'..='\u{feff}']),
+    ("hi", &['\u{900}'..='\u{97f}', '\u{a8e0}'..='\u{a8ff}']),
+    ("ru", &['\u{400}'..='\u{52f}']),
+    ("zh", &[HAN]),
+    ("ja", &['\u{3040}'..='\u{30ff}', HAN]),
+];
+
+fn fits_script(text: &str, language: &str) -> bool {
+    let Some((_, own)) = SCRIPTS.iter().find(|(code, _)| *code == language) else { return true };
+    text.chars().filter(|c| c.is_alphabetic()).all(|c| LATIN.iter().chain(own.iter()).any(|r| r.contains(&c)))
+}
+
 const RATE: usize = SAMPLE_RATE as usize;
 const FRAME: usize = RATE * 30 / 1000;
 const MAX_CHUNK: usize = 30 * RATE;
@@ -67,6 +96,7 @@ struct Attempt {
     avg_log_prob: f32,
     no_speech_prob: f32,
     loops: bool,
+    fits_script: bool,
 }
 
 impl Attempt {
@@ -79,7 +109,7 @@ impl Attempt {
     }
 
     fn is_plausible(&self) -> bool {
-        !self.loops
+        !self.loops && self.fits_script
     }
 
     fn is_confident_speech(&self) -> bool {
@@ -208,6 +238,7 @@ impl Engine {
                 avg_log_prob: score * length / (length + 1.0),
                 no_speech_prob: result.no_speech_prob,
                 loops: loops(&pieces),
+                fits_script: fits_script(&text_of(&pieces), language),
                 pieces,
             };
             if attempt.is_silence() || attempt.is_good() {
@@ -414,6 +445,17 @@ mod tests {
         assert!(!is_phantom("Thank you.", "fr"));
         assert!(!is_phantom("Okay.", "en"));
         assert!(!is_phantom("Thank you for the results.", "en"));
+    }
+
+    #[test]
+    fn letters_from_another_script_do_not_fit_the_language() {
+        assert!(!fits_script("And so my fellow Americans,ись not what your country", "en"));
+        assert!(fits_script("Ẹ kú àárọ̀, ṣé dáadáa ni?", "yo"));
+        assert!(fits_script("Ça coûte 5 €, d'accord?", "fr"));
+        assert!(fits_script("Привет, Lagos!", "ru"));
+        assert!(!fits_script("Привет", "en"));
+        assert!(fits_script("你好 hello", "zh"));
+        assert!(fits_script("Γειά σου", "el"));
     }
 
     #[test]

@@ -14,6 +14,8 @@ and the project uses [Semantic Versioning](https://semver.org).
 - A note that says the same thing twice could lose its first 20 seconds, or come out garbled, because the repetition
   was mistaken for Whisper looping. Repeated speech is now kept, and a stretch is never dropped just because every
   retry looked doubtful.
+- Letters from another alphabet (such as Cyrillic in an English note) no longer slip into transcripts when Whisper
+  retries a stretch.
 
 ## [0.3.1] - 2026-11-07
 
