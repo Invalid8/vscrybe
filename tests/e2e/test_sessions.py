@@ -295,4 +295,6 @@ def test_words_to_expect_are_kept_and_sent_with_new_notes_and_redos(returning_us
     with page.expect_request("**/retry") as redo:
         note.get_by_role("button", name="Redo", exact=True).click()
     assert parse_qs(redo.value.post_data)["prompt"] == ["Kennedy, inaugural"]
-    expect(note.locator(".transcript")).to_contain_text("ask not", timeout=TRANSCRIBED)
+    expect(note).not_to_have_class(re.compile(r"\bis-done\b"))
+    expect(note).to_have_class(re.compile(r"\bis-done\b"), timeout=TRANSCRIBED)
+    expect(note.locator(".transcript")).to_contain_text("ask not")
