@@ -12,7 +12,9 @@ VN = Path(os.environ.get("VSCRYBE_BIN", ROOT / "src-tauri" / "target" / "debug" 
 READY = "VSCRYBE_READY "
 VERSION = tomllib.loads((ROOT / "src-tauri" / "Cargo.toml").read_text())["package"]["version"]
 
-RETURNING_USER = """
+SEEN_THIS_VERSION = f'localStorage.setItem("vscrybe-seen-version", "{VERSION}");'
+
+RETURNING_USER = SEEN_THIS_VERSION + """
 localStorage.setItem("vscrybe-onboarded", "yes");
 localStorage.setItem("vscrybe-consent-mic", "granted");
 localStorage.setItem("vscrybe-consent-files", "granted");
@@ -75,6 +77,6 @@ def returning_user(page: Page) -> Page:
 
 @pytest.fixture
 def onboarded_user(page: Page) -> Page:
-    page.add_init_script('localStorage.setItem("vscrybe-onboarded", "yes");' + CLIPBOARD_SPY)
+    page.add_init_script('localStorage.setItem("vscrybe-onboarded", "yes");' + SEEN_THIS_VERSION + CLIPBOARD_SPY)
     page.goto("/")
     return page

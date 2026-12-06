@@ -14,6 +14,8 @@ function app() {
     toasts: [],
     consent: null,
     onboarding: stored("onboarded", "") ? null : 0,
+    whatsNew: stored("onboarded", "") && newFeatures(stored("seen-version", "0.0.0"), VN.version),
+    release: VN.version.split(".").slice(0, 2).join("."),
     desktop: !!window.__TAURI__,
     busy: null,
     staged: [],
@@ -152,7 +154,13 @@ function app() {
 
     finishOnboarding() {
       store("onboarded", "yes");
+      store("seen-version", VN.version);
       this.$refs.onboarding.close();
+    },
+
+    seenRelease() {
+      store("seen-version", VN.version);
+      this.whatsNew = false;
     },
 
     async pickFiles() {
@@ -501,6 +509,12 @@ function errorMessage(xhr) {
   if (xhr.status === 404) return "That item no longer exists.";
   if (xhr.status >= 500) return `Something went wrong in the transcription engine. Details are in ${window.VN?.logFile ?? "the log file"}.`;
   return `Request failed (${xhr.status}).`;
+}
+
+function newFeatures(seen, current) {
+  const [seenMajor, seenMinor] = seen.split(".").map(Number);
+  const [major, minor] = current.split(".").map(Number);
+  return major > seenMajor || (major === seenMajor && minor > seenMinor);
 }
 
 function toast(message, kind = "error") {

@@ -71,3 +71,53 @@ def test_about_report_link_fills_in_the_version(returning_user: Page):
     href = link.get_attribute("href")
     assert href.startswith(f"mailto:b.fadamitan2019@gmail.com?subject=VScrybe%20issue%20({VERSION})&body=")
     assert "What%20happened%3A" in href
+
+
+def open_as(page: Page, seen: str) -> None:
+    page.add_init_script(f"""
+        if (!localStorage.getItem("vscrybe-seen-version")) {{
+          localStorage.setItem("vscrybe-onboarded", "yes");
+          localStorage.setItem("vscrybe-seen-version", "{seen}");
+        }}
+    """)
+    page.goto("/")
+
+
+def test_an_update_with_new_features_says_so_once(page: Page):
+    open_as(page, "0.0.0")
+    notice = page.get_by_role("complementary", name="What's new")
+    major, minor, _ = VERSION.split(".")
+    expect(notice.get_by_role("heading", name=f"Updated to {major}.{minor}")).to_be_visible()
+    notice.get_by_role("button", name="Dismiss").click()
+    expect(notice).to_be_hidden()
+    assert stored(page, "vscrybe-seen-version") == VERSION
+    page.reload()
+    expect(page.locator("main")).to_be_visible()
+    expect(notice).to_be_hidden()
+
+
+def test_the_link_opens_this_release_on_the_website_and_counts_as_seen(page: Page):
+    page.route("https://vscrybe.dalgoridim.com/**", lambda route: route.fulfill(body="changelog", content_type="text/html"))
+    open_as(page, "0.0.0")
+    link = page.get_by_role("link", name="See what's new")
+    expect(link).to_have_attribute("href", f"https://vscrybe.dalgoridim.com/changelog/#v{VERSION}")
+    link.click()
+    page.wait_for_url("https://vscrybe.dalgoridim.com/**")
+    page.goto("/")
+    assert stored(page, "vscrybe-seen-version") == VERSION
+    expect(page.get_by_role("complementary", name="What's new")).to_be_hidden()
+
+
+def test_a_fixes_only_update_shows_nothing(page: Page):
+    major, minor, _ = VERSION.split(".")
+    open_as(page, f"{major}.{minor}.0")
+    expect(page.locator("main")).to_be_visible()
+    expect(page.get_by_role("complementary", name="What's new")).to_be_hidden()
+
+
+def test_a_new_install_gets_the_intro_instead(new_user: Page):
+    new_user.locator("dialog.onboard").get_by_role("button", name="Skip").click()
+    assert stored(new_user, "vscrybe-seen-version") == VERSION
+    new_user.reload()
+    expect(new_user.get_by_role("heading", name="Drop voice notes to start a session.")).to_be_visible()
+    expect(new_user.get_by_role("complementary", name="What's new")).to_be_hidden()

@@ -329,10 +329,34 @@ button, input { font: inherit; color: inherit; }
 /* Main */
 
 .main { display: flex; flex-direction: column; min-width: 0; height: 100dvh; }
+.whats-new {
+  position: absolute;
+  top: calc(100% + 17px);
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: min(376px, calc(100% - 32px));
+  padding: 16px 14px 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgb(20 20 22 / 0.06), 0 10px 30px rgb(20 20 22 / 0.12);
+}
+.whats-new-body { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.whats-new h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.whats-new p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.whats-new a { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding-top: 6px; font-size: 14px; font-weight: 500; line-height: 18px; color: var(--accent-text); text-decoration: none; }
+.whats-new a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.whats-new a .icon { width: 14px; height: 14px; }
+.whats-new .icon-btn { width: 28px; height: 28px; }
+.whats-new .icon-btn .icon { width: 16px; height: 16px; }
 .main-bar {
   display: flex;
   align-items: center;
   gap: 8px;
+  position: relative;
   min-height: 60px;
   padding: 10px 16px;
   border-bottom: 1px solid transparent;

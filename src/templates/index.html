@@ -121,6 +121,14 @@
       </a>
       {% include "_bar.html" %}
       {{ window_controls() }}
+      <aside class="whats-new" x-show="whatsNew" x-cloak x-transition.opacity.duration.200ms aria-label="What's new">
+        <div class="whats-new-body">
+          <h2 x-text="`Updated to ${release}`"></h2>
+          <p>Words to expect, subtitle files, and nothing skipped at the start of a note.</p>
+          <a :href="`https://vscrybe.dalgoridim.com/changelog/#v${VN.version}`" @click="seenRelease()">See what's new {{ icon("arrow-up-right") }}</a>
+        </div>
+        <button class="icon-btn" type="button" @click="seenRelease()" aria-label="Dismiss">{{ icon("x") }}</button>
+      </aside>
     </header>
     <section id="detail" class="reader" x-ref="reader" @scroll.passive="syncScroll()">
       {% if current %}{% include "_session.html" %}{% else %}{% include "_empty.html" %}{% endif %}
