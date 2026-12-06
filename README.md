@@ -76,9 +76,11 @@ vscrybe transcribe note.opus --stdout                    # print instead of writ
 vscrybe transcribe note.opus -t                          # [m:ss] timestamps on every line
 vscrybe transcribe interview.m4a -m large-v3-turbo       # the Accurate model
 vscrybe transcribe note.opus -l fr                       # a language other than English
+vscrybe transcribe call.m4a --format srt                 # subtitles; also vtt, or json for scripts
+vscrybe transcribe ~/Recordings/ --out-dir ~/Transcripts # write the transcripts into another folder
 ```
 
-Files that already have a `.txt` are skipped unless you pass `--force`.
+Files that already have a transcript are skipped unless you pass `--force`.
 
 ## Where things are kept
 

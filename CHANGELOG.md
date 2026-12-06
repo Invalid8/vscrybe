@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Added
+- `vscrybe transcribe --format srt|vtt|json` writes subtitles or JSON (language, duration and timed segments)
+  instead of plain text, and `--out-dir <folder>` writes the transcripts into another folder, keeping the layout of
+  the folders you gave it.
+
 ## [0.3.1] - 2026-11-07
 
 ### Added
