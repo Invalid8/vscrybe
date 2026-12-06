@@ -204,6 +204,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 .rail-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rail-link .icon { width: 15px; height: 15px; }
 .rail-menu summary { list-style: none; cursor: pointer; user-select: none; }
+.rail-menu summary:hover { text-decoration: none; }
+.rail-menu summary:hover .rail-chevron { transform: translateY(1px); }
+.rail-menu[open] summary:hover .rail-chevron { transform: rotate(180deg) translateY(1px); }
 .rail-menu summary::-webkit-details-marker { display: none; }
 .rail-chevron { width: 14px; height: 14px; margin-left: -2px; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .rail-menu[open] .rail-chevron { transform: rotate(180deg); }
