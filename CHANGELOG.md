@@ -5,37 +5,44 @@ and the project uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+<!-- banner: Words to expect | words-to-expect -->
+Tell VScrybe the names, places and terms your notes use, and Whisper spells them your way. Find it under Settings →
+Words to expect, or pass `--prompt` on the command line.
+
 ### Added
-- Words to expect: list the names, places and terms your notes use under **Settings → Words to expect** (or pass
+- **Words to expect**: list the names, places and terms your notes use under Settings → Words to expect (or pass
   `--prompt` to `vscrybe transcribe`), and Whisper spells them your way.
-- `vscrybe transcribe --format srt|vtt|json` writes subtitles or JSON (language, duration and timed segments)
-  instead of plain text, and `--out-dir <folder>` writes the transcripts into another folder, keeping the layout of
-  the folders you gave it.
+- **Command line**: `vscrybe transcribe --format srt voice-note.ogg` writes subtitles instead of plain text. Use `vtt`
+  for WebVTT, or `json` for the language, duration and timed segments. `--out-dir <folder>` writes the transcripts
+  into another folder, keeping the layout of the folders you gave it.
+- **What's new**: after an update that adds features, a small notice in the corner says what's new and links to the
+  changelog on the website. Updates with fixes only stay quiet.
 
 ### Changed
-- Speech is found with the Silero voice activity model instead of a loudness threshold, so room noise and music
-  between sentences are skipped instead of being sent to Whisper.
-- A stretch that Whisper has to retry is no longer encoded again for every retry, so difficult audio finishes sooner.
+- **Speech detection**: speech is found with the Silero voice activity model instead of a loudness threshold, so room
+  noise and music between sentences are skipped instead of being sent to Whisper.
+- **Speed**: a stretch that Whisper has to retry is no longer encoded again for every retry, so difficult audio
+  finishes sooner.
 
 ### Fixed
-- A note that says the same thing twice could lose its first 20 seconds, or come out garbled, because the repetition
-  was mistaken for Whisper looping. Repeated speech is now kept, and a stretch is never dropped just because every
-  retry looked doubtful.
-- Letters from another alphabet (such as Cyrillic in an English note) no longer slip into transcripts when Whisper
-  retries a stretch.
+- **Transcription**: a note that says the same thing twice could lose its first 20 seconds, or come out garbled,
+  because the repetition was mistaken for Whisper looping. Repeated speech is now kept, and a stretch is never dropped
+  just because every retry looked doubtful.
+- **Transcription**: letters from another alphabet (such as Cyrillic in an English note) no longer slip into
+  transcripts when Whisper retries a stretch.
 
 ## [0.3.1] - 2026-11-07
 
 ### Added
-- `vscrybe transcribe` shows progress: an updating line in a terminal, or a plain line every 10% or 30 seconds
-  when stderr goes to a pipe or log. Each file ends with how long the audio was and how long it took, which is
-  also written to `vscrybe.log`.
-- `--stdout` with several files puts a `==> file <==` header above each transcript.
+- **Command line**: `vscrybe transcribe` shows progress: an updating line in a terminal, or a plain line every 10% or
+  30 seconds when stderr goes to a pipe or log. Each file ends with how long the audio was and how long it took, which
+  is also written to `vscrybe.log`.
+- **Command line**: `--stdout` with several files puts a `==> file <==` header above each transcript.
 
 ### Fixed
-- Whisper's stock phrases ("Thank you.", "You", "Shh.") no longer appear as lines in quiet or noisy stretches,
-  and lines with no words at all (a lone ".") are dropped.
-- Timestamps could go backwards near a pause, because Whisper sometimes placed a line after the end of the
+- **Transcription**: Whisper's stock phrases ("Thank you.", "You", "Shh.") no longer appear as lines in quiet or noisy
+  stretches, and lines with no words at all (a lone ".") are dropped.
+- **Timestamps**: could go backwards near a pause, because Whisper sometimes placed a line after the end of the
   audio it was given.
 
 ## [0.3.0] - 2026-10-03
@@ -82,7 +89,8 @@ Renamed to **VScrybe** and rewritten as a native Rust app. Your sessions and dow
   transcription. The language is now a setting, English by default, next to the model picker and on Redo.
 
 ### Added
-- Language setting with English as the default, plus Auto-detect; `vscrybe transcribe --language <code>`.
+- Language setting with English as the default, plus Auto-detect; on the command line, for example
+  `vscrybe transcribe --language yo voice-note.ogg` (any Whisper language code).
 - Files you add wait in a tray until you press Send. You can preview or remove them, and they survive a restart.
 - Recording works in the desktop app (recorded as WAV), with preview before sending.
 - Custom title bar, custom dropdowns, a ⋮ menu for Redo and Remove, and a renaming panel with a character limit.

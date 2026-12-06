@@ -68,6 +68,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('tests/e2e/uv.lock') }}
 
+      - name: Changelog page and release notes
+        run: |
+          uv run --project tests/e2e pytest tests/unit/site
+          python3 packaging/changelog_page.py
+
       - run: uv run --project tests/e2e playwright install --with-deps chromium firefox
 
       - name: Browser tests

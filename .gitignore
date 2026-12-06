@@ -7,3 +7,4 @@ test-results/
 /packaging/ffmpeg/out/
 /packaging/ffmpeg/work/
 /src-tauri/windows-runtime/
+/site/changelog/

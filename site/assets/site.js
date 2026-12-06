@@ -159,6 +159,58 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
+  const copyText = async (text, node) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      if (document.execCommand("copy")) {
+        selection.removeAllRanges();
+        return true;
+      }
+      return false;
+    }
+  };
+
+  const GAP = 8;
+  const above = (lift) => `translate(-50%, calc(-100% - ${GAP + lift}px))`;
+  const RISE = [
+    { opacity: 0, transform: `${above(0)} scale(0.96)` },
+    { opacity: 1, transform: `${above(4)} scale(1)`, offset: 0.2 },
+    { opacity: 1, transform: above(6), offset: 0.75 },
+    { opacity: 0, transform: above(12) },
+  ];
+  const FADE = [
+    { opacity: 0, transform: above(4) },
+    { opacity: 1, transform: above(4), offset: 0.15 },
+    { opacity: 1, transform: above(4), offset: 0.75 },
+    { opacity: 0, transform: above(4) },
+  ];
+
+  Alpine.data("command", () => ({
+    label: "Copied",
+    animation: null,
+    async copy(event) {
+      const code = this.$el.querySelector("code");
+      const pill = this.$el.querySelector(".cmd-copied");
+      const fromPointer = event.detail > 0;
+      const lines = [...code.getClientRects()];
+      const line = (fromPointer && lines.find((r) => event.clientY >= r.top && event.clientY <= r.bottom)) || lines[0];
+      this.$el.style.setProperty("--x", `${fromPointer ? event.clientX : line.left + line.width / 2}px`);
+      this.$el.style.setProperty("--y", `${line.top}px`);
+      const ok = await copyText(this.$el.dataset.command, code);
+      this.label = ok ? "Copied" : "Press Ctrl+C";
+      this.animation?.cancel();
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.animation = pill.animate(still ? FADE : RISE, { duration: 1200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    },
+  }));
+
   Alpine.data("share", () => ({
     copied: false,
     send() {
