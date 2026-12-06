@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 <!-- banner: Words to expect | words-to-expect -->
 Tell VScrybe the names, places and terms your notes use, and Whisper spells them your way. Find it under Settings →
 Words to expect, or pass `--prompt` on the command line.
@@ -101,7 +103,8 @@ Renamed to **VScrybe** and rewritten as a native Rust app. Your sessions and dow
 
 First release (Python).
 
-[Unreleased]: https://github.com/Invalid8/vscrybe/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Invalid8/vscrybe/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Invalid8/vscrybe/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/Invalid8/vscrybe/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Invalid8/vscrybe/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Invalid8/vscrybe/tree/177b7d3
