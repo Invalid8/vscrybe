@@ -203,6 +203,16 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 .rail-link { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent); text-decoration: none; white-space: nowrap; }
 .rail-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rail-link .icon { width: 15px; height: 15px; }
+.rail-menu summary { list-style: none; cursor: pointer; user-select: none; }
+.rail-menu summary::-webkit-details-marker { display: none; }
+.rail-chevron { width: 14px; height: 14px; margin-left: -2px; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rail-menu[open] .rail-chevron { transform: rotate(180deg); }
+.rail-builds { display: grid; gap: 10px; justify-items: start; margin: 10px 0 2px 7px; padding-left: 16px; border-left: 1px solid var(--line); }
+.rail-menu[open] .rail-builds { animation: rail-open 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes rail-open { from { opacity: 0; transform: translateY(-4px); } }
+.rail-sublink { font-size: 14px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.rail-sublink:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .rail-chevron { transition: none; } .rail-menu[open] .rail-builds { animation: none; } }
 .entry { display: grid; grid-template-columns: 140px minmax(0, 888px); gap: 40px; scroll-margin-top: 96px; }
 .entry-meta { position: sticky; top: 96px; align-self: start; display: grid; gap: 10px; align-content: start; justify-items: end; text-align: right; padding-top: 6px; font-size: 15px; color: var(--muted); }
 .entry-version { padding: 0 10px; border-radius: 8px; background: var(--soft); color: var(--accent); font: 400 14px/28px var(--mono); letter-spacing: 0; }
@@ -220,7 +230,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1; lett
 .entry-group li::before { content: "—"; grid-row: span 2; color: var(--faint); }
 .entry-group strong { font-weight: 600; }
 .entry code { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--ink); font: 0.86em/1.9 var(--mono); font-variant-ligatures: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.entry .cmd { position: relative; isolation: isolate; display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.entry .cmd { position: relative; isolation: isolate; display: inline; text-align: start; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .entry .cmd code { position: relative; z-index: 1; padding: 2px 8px; border-color: rgb(255 255 255 / 0.14); background: #1c1c1d; color: #ececec; transition: background 0.15s; }
 .entry .cmd code::before { content: "$ "; color: #8a8a8e; }
 .entry .cmd:hover code { background: #2a2a2c; }

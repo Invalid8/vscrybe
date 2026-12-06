@@ -181,30 +181,40 @@ def notes(changelog: str, version: str, preview: bool) -> str:
     return "\n\n".join(out) + "\n"
 
 
-RAIL = [
-    ("Download {latest}", [
-        ("windows", "Windows", "/download/?get=windows"),
-        ("apple", "Apple silicon", "/download/?get=macArm"),
-        ("apple", "Intel Mac", "/download/?get=macIntel"),
-        ("linux", "Ubuntu .deb", "/download/?get=deb"),
-        ("linux", "AppImage", "/download/?get=appimage"),
-    ]),
-    ("Elsewhere", [("github", "GitHub releases", "https://github.com/Invalid8/vscrybe/releases"), ("arrow-right", "Report an issue", "https://github.com/Invalid8/vscrybe/issues")]),
+DOWNLOADS = [
+    ("windows", "Windows", "/download/?get=windows"),
+    ("apple", "macOS", [("Apple silicon", "/download/?get=macArm"), ("Intel Mac", "/download/?get=macIntel")]),
+    ("linux", "Linux", [("Ubuntu .deb", "/download/?get=deb"), ("AppImage", "/download/?get=appimage")]),
 ]
+ELSEWHERE = [
+    ("github", "GitHub releases", "https://github.com/Invalid8/vscrybe/releases"),
+    ("arrow-right", "Report an issue", "https://github.com/Invalid8/vscrybe/issues"),
+]
+CHEVRON = '<svg class="rail-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+
+def icon(name: str) -> str:
+    return f'<svg class="icon"><use href="/assets/icons.svg#{name}"/></svg>'
+
+
+def rail_link(glyph: str, label: str, target) -> str:
+    if isinstance(target, str):
+        return f'<a class="rail-link" href="{target}">{icon(glyph)}{html.escape(label)}</a>'
+    builds = "".join(f'<a class="rail-sublink" href="{href}">{html.escape(name)}</a>' for name, href in target)
+    return (
+        f'<details class="rail-menu"><summary class="rail-link">{icon(glyph)}{html.escape(label)}{CHEVRON}</summary>'
+        f'<div class="rail-builds">{builds}</div></details>'
+    )
 
 
 def rail(latest: str) -> str:
     minor = ".".join(latest.split(".")[:2])
-    groups = "".join(
-        f'<nav class="rail-group" aria-label="{html.escape(title.format(latest=minor))}"><p class="rail-title">{html.escape(title.format(latest=minor))}</p>'
-        + "".join(
-            f'<a class="rail-link" href="{href}"><svg class="icon"><use href="/assets/icons.svg#{icon}"/></svg>{html.escape(label)}</a>'
-            for icon, label, href in links
-        )
+    group = lambda title, links: (
+        f'<nav class="rail-group" aria-label="{title}"><p class="rail-title">{title}</p>'
+        + "".join(rail_link(*link) for link in links)
         + "</nav>"
-        for title, links in RAIL
     )
-    return f'    <aside class="changes-rail">{groups}</aside>\n'
+    return f'    <aside class="changes-rail">{group(f"Download {minor}", DOWNLOADS)}{group("Elsewhere", ELSEWHERE)}</aside>\n'
 
 
 def page(preview: str | None) -> str:
