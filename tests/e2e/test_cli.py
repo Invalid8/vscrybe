@@ -33,7 +33,8 @@ def test_formats_and_out_dir(tmp_path: Path):
 
     transcribe(tmp_path, str(tmp_path / "notes"), "--format", "srt", "--out-dir", str(out))
     srt = (out / "monday" / "jfk.srt").read_text()
-    assert re.match(r"1\n00:00:\d\d,\d{3} --> 00:00:\d\d,\d{3}\nAnd so my fellow Americans", srt)
+    assert re.match(r"1\n00:00:\d\d,\d{3} --> 00:00:\d\d,\d{3}\n", srt)
+    assert words(srt).startswith("and so my fellow americans")
     assert not (notes / "jfk.srt").exists()
 
     transcribe(tmp_path, str(notes / "jfk.opus"), "--format", "vtt")
