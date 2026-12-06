@@ -20,7 +20,7 @@ use tokio::io::AsyncWriteExt;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
-use crate::engine::store::{Job, Session, Store};
+use crate::engine::store::{Job, Options, Session, Store};
 use crate::engine::transcribe::{DEFAULT_LANGUAGE, LANGUAGES, is_language};
 use crate::engine::transcript::clock;
 use crate::engine::{models, paths};
@@ -288,6 +288,7 @@ async fn stage(store: &Store, mut field: axum::extract::multipart::Field<'_>) ->
 async fn upload(State(app): State<App>, headers: HeaderMap, mut form: Multipart) -> Reply {
     let bad = |e: axum::extract::multipart::MultipartError| Failure(StatusCode::BAD_REQUEST, e.body_text());
     let (mut model, mut language, mut session) = (models::DEFAULT.to_string(), DEFAULT_LANGUAGE.to_string(), String::new());
+    let mut prompt = String::new();
     let mut files = Staged(Vec::new());
     let mut skipped = 0;
     while let Some(field) = form.next_field().await.map_err(bad)? {
@@ -295,6 +296,7 @@ async fn upload(State(app): State<App>, headers: HeaderMap, mut form: Multipart)
             "model" => model = field.text().await.map_err(bad)?,
             "language" => language = field.text().await.map_err(bad)?,
             "session" => session = field.text().await.map_err(bad)?,
+            "prompt" => prompt = field.text().await.map_err(bad)?,
             "files" => {
                 let name = field.file_name().unwrap_or_default().to_string();
                 let content_type = field.content_type().unwrap_or_default().to_string();
@@ -326,10 +328,10 @@ async fn upload(State(app): State<App>, headers: HeaderMap, mut form: Multipart)
         None => app.store.create_session().map_err(server_error)?,
     };
     let count = files.0.len();
+    let options = Arc::new(Options { model, language, prompt });
     for (name, staged) in files.0.clone() {
-        let store = app.store.clone();
-        let (model, language, session) = (model.clone(), language.clone(), current.id.clone());
-        tokio::task::spawn_blocking(move || store.add(&name, &staged, &model, &language, &session))
+        let (store, options, session) = (app.store.clone(), options.clone(), current.id.clone());
+        tokio::task::spawn_blocking(move || store.add(&name, &staged, &options, &session))
             .await
             .map_err(server_error)?
             .map_err(|e| server_error(format!("Couldn't save the voice note: {e}")))?;
@@ -606,6 +608,7 @@ async fn note_download(State(app): State<App>, UrlPath(id): UrlPath<String>, Que
 struct Redo {
     model: String,
     language: Option<String>,
+    prompt: Option<String>,
 }
 
 async fn retry(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<String>, Form(form): Form<Redo>) -> Reply {
@@ -619,7 +622,8 @@ async fn retry(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<
     if job.active() {
         return Err(Failure(StatusCode::CONFLICT, "This voice note is already being transcribed.".into()));
     }
-    let job = app.store.retry(&id, &model.name, &language).map_err(server_error)?.ok_or_else(missing_note)?;
+    let options = Options { model: model.name.clone(), language, prompt: form.prompt.unwrap_or(job.prompt.clone()) };
+    let job = app.store.retry(&id, &options).map_err(server_error)?.ok_or_else(missing_note)?;
     Page::new("_note.html")
         .toast(&format!("Transcribing again with the {} model", model.label))
         .with("job", view::job(&job))

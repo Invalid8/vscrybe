@@ -52,6 +52,7 @@
   <form id="upload" hidden hx-post="/upload" hx-encoding="multipart/form-data" hx-include="#model, #language, #session-id"
         hx-target="#detail" hx-on::after-request="this.reset()">
     <input id="send-files" type="file" name="files" multiple>
+    <input id="prompt" type="hidden" name="prompt" :value="prompt">
   </form>
   <input id="pick-files" type="file" hidden multiple accept="audio/*,.opus,.ogg,.oga,.m4a,.amr,.3gp,.webm,.wav"
          @change="stage($el.files); $el.value = ''">
@@ -262,6 +263,7 @@
           <button type="button" role="tab" :aria-selected="tab === 'models'" @click="tab = 'models'">{{ icon("cpu") }}<span>Models</span></button>
           <button type="button" role="tab" :aria-selected="tab === 'hub'" @click="tab = 'hub'">{{ icon("download") }}<span>Hugging Face</span></button>
           <button type="button" role="tab" :aria-selected="tab === 'folder'" @click="tab = 'folder'">{{ icon("folder-open") }}<span>This computer</span></button>
+          <button type="button" role="tab" :aria-selected="tab === 'words'" @click="tab = 'words'">{{ icon("pencil") }}<span>Words to expect</span></button>
           <button type="button" role="tab" :aria-selected="tab === 'appearance'" @click="tab = 'appearance'">{{ icon("sun") }}<span>Appearance</span></button>
           <button type="button" role="tab" :aria-selected="tab === 'about'" @click="tab = 'about'">{{ icon("info") }}<span>About</span></button>
         </div>
@@ -277,6 +279,18 @@
       </section>
       <section class="settings-panel" role="tabpanel" x-show="tab === 'hub'" x-cloak>{% include "_model_hub.html" %}</section>
       <section class="settings-panel" role="tabpanel" x-show="tab === 'folder'" x-cloak>{% include "_model_folder.html" %}</section>
+      <section class="settings-panel" role="tabpanel" x-show="tab === 'words'" x-cloak>
+        <div class="settings-pane">
+          <header class="settings-head">
+            <h3>Words to expect</h3>
+            <p>Names, places and terms your notes use, so they're spelled the way you write them. Used for every note you add or redo.</p>
+          </header>
+          <label class="field">
+            <span>Words, separated by commas</span>
+            <textarea x-model="prompt" rows="5" spellcheck="false" placeholder="Adeyemi, Lekki, pelvimetry, haemoglobin"></textarea>
+          </label>
+        </div>
+      </section>
       <section class="settings-panel" role="tabpanel" x-show="tab === 'appearance'" x-cloak>
         <div class="settings-pane">
           <header class="settings-head">

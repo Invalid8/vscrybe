@@ -18,6 +18,7 @@ Convert audio and voice notes to text you can copy, search and export, without u
 - **Listen along.** Each line has a timestamp; click it to hear that exact moment.
 - **Get the text out.** Copy one note or the whole session, with or without times, or export everything as a zip.
 - **Your language.** English by default; pick another language next to the model when your notes aren't in English.
+- **Words to expect.** List the names and terms your notes use in Settings, and they're spelled your way.
 - **Two models.** *Fast* (Whisper small) suits most voice notes; *Accurate* (large-v3-turbo) is better with heavy
   accents and noise.
 - **Command line too.** `vscrybe transcribe` writes a `.txt` next to every voice note in a folder.
@@ -77,6 +78,7 @@ vscrybe transcribe note.opus -t                          # [m:ss] timestamps on 
 vscrybe transcribe interview.m4a -m large-v3-turbo       # the Accurate model
 vscrybe transcribe note.opus -l fr                       # a language other than English
 vscrybe transcribe call.m4a --format srt                 # subtitles; also vtt, or json for scripts
+vscrybe transcribe ward-round.m4a -p "pelvimetry, Dr Adeyemi"  # words to expect: names and terms
 vscrybe transcribe ~/Recordings/ --out-dir ~/Transcripts # write the transcripts into another folder
 ```
 

@@ -1077,7 +1077,7 @@ body.rail-closed .main-brand { display: inline-flex; }
   .settings-pane { padding: 20px; }
 }
 .field { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
-.field input, .field-row input, .field-search input {
+.field input, .field textarea, .field-row input, .field-search input {
   height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -1087,11 +1087,12 @@ body.rail-closed .main-brand { display: inline-flex; }
   font-size: 15px;
   outline: none;
 }
-.field input:focus, .field-row input:focus, .field-search input:focus { border-color: var(--accent-text); }
+.field input:focus, .field textarea:focus, .field-row input:focus, .field-search input:focus { border-color: var(--accent-text); }
+.field textarea { height: auto; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
 .field-row { display: flex; gap: 8px; }
 .field-row input { flex: 1; min-width: 0; }
 .about .field-row .btn { width: auto; height: 40px; margin: 0; flex: none; }
-.field input::placeholder, .field-row input::placeholder, .field-search input::placeholder { color: var(--faint); }
+.field input::placeholder, .field textarea::placeholder, .field-row input::placeholder, .field-search input::placeholder { color: var(--faint); }
 .about .model-add-error { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--ink); font-size: 14px; }
 
 /* Toasts */

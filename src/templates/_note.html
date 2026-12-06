@@ -70,7 +70,7 @@
               title="More options" aria-label="More options">{{ icon("ellipsis-vertical") }}</button>
       <div class="menu" hidden :hidden="!menu">
         {% if not job.active %}
-          <form class="menu-redo" hx-post="/notes/{{ job.id }}/retry" hx-target="#note-{{ job.id }}" hx-swap="outerHTML">
+          <form class="menu-redo" hx-post="/notes/{{ job.id }}/retry" hx-include="#prompt" hx-target="#note-{{ job.id }}" hx-swap="outerHTML">
             <p class="menu-label">Transcribe again</p>
             <div class="menu-row">
               {{ picker("model", models, models|list|select("ne", job.model)|first, "Model for redo") }}

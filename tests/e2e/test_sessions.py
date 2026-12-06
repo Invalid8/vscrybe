@@ -3,6 +3,7 @@ import io
 import re
 import uuid
 import zipfile
+from urllib.parse import parse_qs
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -269,3 +270,29 @@ def test_staged_notes_survive_a_reload_and_can_be_previewed(returning_user: Page
     expect_tray_stored(page, 0)
     page.reload()
     expect(page.locator(".chip")).to_have_count(0)
+
+
+def test_words_to_expect_are_kept_and_sent_with_new_notes_and_redos(returning_user: Page):
+    page = returning_user
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("tab", name="Words to expect").click()
+    page.get_by_label("Words, separated by commas").fill("Kennedy, inaugural")
+    page.keyboard.press("Escape")
+    page.reload()
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("tab", name="Words to expect").click()
+    expect(page.get_by_label("Words, separated by commas")).to_have_value("Kennedy, inaugural")
+    page.keyboard.press("Escape")
+
+    expect(page.locator("#prompt")).to_have_value("Kennedy, inaugural")
+    add(page, "jfk.opus")
+    note = page.locator(".vn")
+    expect(note.locator(".transcript")).to_contain_text("ask not", timeout=TRANSCRIBED)
+
+    note.get_by_role("button", name="More options").click()
+    note.get_by_label("Model for redo", exact=True).click()
+    note.get_by_role("option", name="Fast").click()
+    with page.expect_request("**/retry") as redo:
+        note.get_by_role("button", name="Redo", exact=True).click()
+    assert parse_qs(redo.value.post_data)["prompt"] == ["Kennedy, inaugural"]
+    expect(note.locator(".transcript")).to_contain_text("ask not", timeout=TRANSCRIBED)

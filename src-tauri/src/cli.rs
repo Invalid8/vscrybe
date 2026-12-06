@@ -38,6 +38,9 @@ enum Command {
         /// Language spoken in the recordings, as a code such as en, fr or yo
         #[arg(short, long, default_value = DEFAULT_LANGUAGE)]
         language: String,
+        /// Words to expect, such as names and terms: "pelvimetry, haemoglobin, Dr Adeyemi"
+        #[arg(short, long)]
+        prompt: Option<String>,
         /// Prefix each line with [m:ss] (txt only)
         #[arg(short, long)]
         timestamps: bool,
@@ -253,7 +256,7 @@ fn remaining(elapsed: Duration, fraction: f64) -> Option<f64> {
     (fraction > 0.0).then(|| elapsed.as_secs_f64() * (1.0 - fraction) / fraction)
 }
 
-fn transcribe(paths: &[PathBuf], model: &str, language: &str, output: &Output, force: bool) -> ExitCode {
+fn transcribe(paths: &[PathBuf], model: &str, language: &str, prompt: &str, output: &Output, force: bool) -> ExitCode {
     crate::setup_logging();
     if models::find(model).is_none() {
         eprintln!("Unknown model “{model}”. Use one of: {}.", models::all().iter().map(|m| m.name.as_str()).collect::<Vec<_>>().join(", "));
@@ -289,7 +292,7 @@ fn transcribe(paths: &[PathBuf], model: &str, language: &str, output: &Output, f
             continue;
         }
         let mut progress = Progress::start(path);
-        let transcribed = engine.transcribe(path, language, &mut |fraction| {
+        let transcribed = engine.transcribe(path, language, prompt, &mut |fraction| {
             progress.update(fraction);
             ControlFlow::Continue(())
         });
@@ -353,9 +356,9 @@ fn serve(port: u16, exit_with_stdin: bool) -> ExitCode {
 
 pub fn main() -> ExitCode {
     match Cli::parse().command {
-        Command::Transcribe { paths, format, out_dir, model, language, timestamps, force, stdout } => {
+        Command::Transcribe { paths, format, out_dir, model, language, prompt, timestamps, force, stdout } => {
             let output = Output { format, timestamps, out_dir, stdout };
-            transcribe(&paths, &model, &language, &output, force)
+            transcribe(&paths, &model, &language, prompt.as_deref().unwrap_or_default(), &output, force)
         }
         Command::Models { action } => manage_models(action),
         Command::Serve { port, exit_with_stdin } => serve(port, exit_with_stdin),

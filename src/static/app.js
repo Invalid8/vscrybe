@@ -7,6 +7,7 @@ function app() {
     query: "",
     model: stored("model", "small"),
     language: stored("language", "en"),
+    prompt: stored("prompt", ""),
     railOpen: stored("rail", "open") === "open",
     theme: stored("theme", "system"),
     drawer: false,
@@ -22,6 +23,7 @@ function app() {
     init() {
       this.$watch("model", (value) => store("model", value));
       this.$watch("language", (value) => store("language", value));
+      this.$watch("prompt", (value) => store("prompt", value));
       this.$watch("railOpen", (value) => store("rail", value ? "open" : "closed"));
       this.$watch("theme", (value) => {
         store("theme", value);

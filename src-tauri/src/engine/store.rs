@@ -52,6 +52,14 @@ pub struct Job {
     pub duration: Option<f64>,
     #[serde(default = "default_language")]
     pub language: String,
+    #[serde(default)]
+    pub prompt: String,
+}
+
+pub struct Options {
+    pub model: String,
+    pub language: String,
+    pub prompt: String,
 }
 
 fn queued() -> String {
@@ -271,14 +279,14 @@ impl Store {
         let _ = self.queue.send(id.into());
     }
 
-    pub fn add(&self, name: &str, staged: &Path, model: &str, language: &str, session: &str) -> io::Result<Job> {
+    pub fn add(&self, name: &str, staged: &Path, options: &Options, session: &str) -> io::Result<Job> {
         let name = Path::new(name).file_name().and_then(|n| n.to_str()).unwrap_or("voice-note").to_string();
         let extension = Path::new(&name).extension().and_then(|e| e.to_str()).map(|e| format!(".{}", e.to_lowercase()));
         let mut job = Job {
             id: new_id(),
             audio: format!("audio{}", extension.unwrap_or_default()),
             name,
-            model: model.into(),
+            model: options.model.clone(),
             created: now(),
             session: session.into(),
             status: "queued".into(),
@@ -287,7 +295,8 @@ impl Store {
             error: None,
             transcript: None,
             duration: None,
-            language: language.into(),
+            language: options.language.clone(),
+            prompt: options.prompt.clone(),
         };
         let folder = job.folder(&self.root);
         let saved = (|| {
@@ -306,13 +315,14 @@ impl Store {
         Ok(job)
     }
 
-    pub fn retry(&self, id: &str, model: &str, language: &str) -> io::Result<Option<Job>> {
+    pub fn retry(&self, id: &str, options: &Options) -> io::Result<Option<Job>> {
         let mut state = self.lock();
         let Some(job) = state.jobs.get_mut(id) else {
             return Ok(None);
         };
-        job.model = model.into();
-        job.language = language.into();
+        job.model = options.model.clone();
+        job.language = options.language.clone();
+        job.prompt = options.prompt.clone();
         job.status = "queued".into();
         job.progress = 0.0;
         job.error = None;
@@ -387,7 +397,7 @@ impl Store {
                     self.update(&id, |j| j.progress = value);
                     if self.stopping() { ControlFlow::Break(()) } else { ControlFlow::Continue(()) }
                 };
-                engine.transcribe(&job.folder(&self.root).join(&job.audio), &job.language, &mut progress).map_err(|e| {
+                engine.transcribe(&job.folder(&self.root).join(&job.audio), &job.language, &job.prompt, &mut progress).map_err(|e| {
                     if let Error::Undecodable(detail) = &e {
                         log::warn!("Couldn't decode {}: {detail}", job.name);
                     }

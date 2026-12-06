@@ -79,6 +79,7 @@ const COMPRESSION_LIMIT: f64 = 2.4;
 const LOG_PROB_LIMIT: f32 = -1.0;
 const NO_SPEECH_LIMIT: f32 = 0.6;
 const SHORT_BURST: usize = RATE * 3 / 2;
+const PROMPT_TOKENS: usize = 223;
 
 const PHANTOMS: &[(&str, &[&str])] = &[(
     "en",
@@ -154,6 +155,7 @@ impl Engine {
         &self,
         path: &Path,
         language: &str,
+        words: &str,
         on_progress: &mut dyn FnMut(f64) -> ControlFlow<()>,
     ) -> Result<Transcript, Error> {
         let samples = decode(path)?;
@@ -164,6 +166,7 @@ impl Engine {
             (AUTO, None) => DEFAULT_LANGUAGE.to_string(),
             (code, _) => code.to_string(),
         };
+        let prompt = self.prompt(words, &language).map_err(Error::Transcription)?;
         let threshold = speech_threshold(&frame_levels(&samples));
         let mut segments = Vec::new();
         for chunk in chunks {
@@ -171,7 +174,7 @@ impl Engine {
             while seek < chunk.end {
                 let window = &samples[seek..chunk.end];
                 let done = (seek as f64 / samples.len() as f64).min(1.0);
-                let decoded = self.decode_window(window, &language, &mut || on_progress(done));
+                let decoded = self.decode_window(window, &prompt, &language, &mut || on_progress(done));
                 let ControlFlow::Continue(attempt) = decoded.map_err(Error::Transcription)? else {
                     return Err(Error::Interrupted);
                 };
@@ -206,16 +209,30 @@ impl Engine {
         Ok(best.language.trim_start_matches("<|").trim_end_matches("|>").to_string())
     }
 
+    fn prompt(&self, words: &str, language: &str) -> Result<Vec<String>, String> {
+        let words = words.trim();
+        let mut prompt = Vec::new();
+        if !words.is_empty() {
+            let encoding = self.tokenizer.encode(format!(" {words}"), false).map_err(|e| e.to_string())?;
+            let tokens = encoding.get_tokens();
+            prompt.push("<|startofprev|>".to_string());
+            prompt.extend_from_slice(&tokens[tokens.len().saturating_sub(PROMPT_TOKENS)..]);
+        }
+        prompt.extend(["<|startoftranscript|>".to_string(), format!("<|{language}|>"), "<|transcribe|>".into()]);
+        Ok(prompt)
+    }
+
     fn decode_window(
         &self,
         audio: &[f32],
+        prompt: &[String],
         language: &str,
         keep_going: &mut dyn FnMut() -> ControlFlow<()>,
     ) -> Result<ControlFlow<(), Attempt>, String> {
         let mut features = self.log_mel.compute(audio);
         let view = StorageView::new(&[1, self.log_mel.n_mels, FRAMES], &mut features, Device::CPU).map_err(|e| e.to_string())?;
         let encoded = self.whisper.encode(&view, false).map_err(|e| e.to_string())?;
-        let prompt = vec![vec!["<|startoftranscript|>".to_string(), format!("<|{language}|>"), "<|transcribe|>".into()]];
+        let prompt = [prompt.to_vec()];
         let mut failed = Vec::new();
         for temperature in TEMPERATURES {
             if temperature > 0.0 && keep_going().is_break() {
